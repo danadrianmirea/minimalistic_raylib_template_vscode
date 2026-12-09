@@ -34,7 +34,7 @@ void InitCamera()
 int main(void)
 {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(ScreenWidth, ScreenHeight, "Raylib C++ 2D Physics Simulation");
+    InitWindow(ScreenWidth, ScreenHeight, "Raylib Minimalistic Template");
     SetTargetFPS(60);
 
     // Initialize camera centered on the spawn area
@@ -67,13 +67,13 @@ int main(void)
         // WASD / Arrow keys panning
         float panSpeed = 300.0f / camera.zoom;
         if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))
-            camera.target.y -= panSpeed * dt;
-        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
             camera.target.y += panSpeed * dt;
+        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
+            camera.target.y -= panSpeed * dt;
         if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))
-            camera.target.x -= panSpeed * dt;
-        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
             camera.target.x += panSpeed * dt;
+        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
+            camera.target.x -= panSpeed * dt;
 
         // Mouse wheel zoom
         float wheel = GetMouseWheelMove();
