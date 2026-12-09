@@ -5,12 +5,18 @@ project(minimalistic_raylib_template_vscode VERSION 1.0)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Set raylib path
-set(RAYLIB_PATH "C:/raylib/raylib" CACHE PATH "Path to raylib source directory")
+# Locate raylib. By default the installed raylib package is used
+# (find_package finds raylib-config.cmake). Set RAYLIB_PATH to a raylib
+# source directory to build raylib as part of this project instead.
+set(RAYLIB_PATH "" CACHE PATH "Optional path to a raylib source directory (leave empty to use installed raylib)")
 
-# Configure static linking
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libraries" FORCE)
-
+if(RAYLIB_PATH)
+    # Configure static linking for the in-tree raylib build
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libraries" FORCE)
+    add_subdirectory(${RAYLIB_PATH} ${CMAKE_BINARY_DIR}/raylib)
+else()
+    find_package(raylib REQUIRED)
+endif()
 
 # Add source files
 set(SOURCES
@@ -20,11 +26,7 @@ set(SOURCES
 # Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
 
-
-# Add raylib as a subdirectory
-add_subdirectory(${RAYLIB_PATH} ${CMAKE_BINARY_DIR}/raylib)
-
-# Link with Raylib
+# Link with raylib
 target_link_libraries(${PROJECT_NAME} PRIVATE raylib)
 
 # Set compiler flags
@@ -34,28 +36,36 @@ if(MSVC)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         LINK_FLAGS_RELEASE "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup"
     )
-else()
+elseif(MINGW)
     target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
     target_link_options(${PROJECT_NAME} PRIVATE -static -static-libgcc -static-libstdc++)
-    # Hide console window in Release builds for MinGW
+    # Hide console window in Release builds
     set_target_properties(${PROJECT_NAME} PROPERTIES
         LINK_FLAGS_RELEASE "-mwindows"
     )
     message(STATUS "Building statically linked executable")
+else()
+    target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
 endif()
 
-# Copy font files to build directory
-file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/data DESTINATION ${CMAKE_BINARY_DIR})
-
-# Create zip file of bin directory contents
+# Copy assets next to the executable and package a distributable zip.
+# The staging directory lives under package/ so it cannot collide with the
+# executable itself (which has no .exe suffix on Linux).
+set(PACKAGE_STAGE_DIR "${CMAKE_BINARY_DIR}/package")
+file(MAKE_DIRECTORY "${PACKAGE_STAGE_DIR}")
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E remove_directory "${CMAKE_BINARY_DIR}/${PROJECT_NAME}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/${PROJECT_NAME}"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.exe" "${CMAKE_BINARY_DIR}/${PROJECT_NAME}/"
-	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_BINARY_DIR}/data" "${CMAKE_BINARY_DIR}/${PROJECT_NAME}/data"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/data" "${CMAKE_BINARY_DIR}/data"
+    COMMAND ${CMAKE_COMMAND} -E remove_directory "${PACKAGE_STAGE_DIR}/${PROJECT_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${PACKAGE_STAGE_DIR}/${PROJECT_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "$<TARGET_FILE:${PROJECT_NAME}>" "${PACKAGE_STAGE_DIR}/${PROJECT_NAME}/"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_BINARY_DIR}/data" "${PACKAGE_STAGE_DIR}/${PROJECT_NAME}/data"
     COMMAND ${CMAKE_COMMAND} -E remove "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.zip"
-    COMMAND ${CMAKE_COMMAND} -E tar "cfv" "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.zip" --format=zip -- "${CMAKE_BINARY_DIR}/${PROJECT_NAME}"
-    COMMAND ${CMAKE_COMMAND} -E remove_directory "${CMAKE_BINARY_DIR}/${PROJECT_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E tar "cfv" "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.zip" --format=zip -- "${PROJECT_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E remove_directory "${PACKAGE_STAGE_DIR}/${PROJECT_NAME}"
+    WORKING_DIRECTORY "${PACKAGE_STAGE_DIR}"
     COMMENT "Creating ${PROJECT_NAME}.zip"
 )
 
