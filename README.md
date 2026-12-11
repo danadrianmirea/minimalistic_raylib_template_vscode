@@ -1,7 +1,8 @@
-```markdown
-A minimalistic raylib template for VSCode
+# Minimalistic raylib template for VSCode
 
-```
+A minimal raylib starter project. It opens a window, draws a circle in the
+center, and moves it with WASD (arrow keys work too). The circle is kept
+inside the screen bounds.
 
 ## CMake Build
 
@@ -28,4 +29,3 @@ cmake --build . --config Release
 Notes:
 - On Windows with MinGW, the example assumes raylib headers/libs are under `C:/raylib/raylib`.
 - If the project can't find raylib, set `-DRAYLIB_PATH` to your local raylib installation path.
-A minimalistic raylib template for VSCode
